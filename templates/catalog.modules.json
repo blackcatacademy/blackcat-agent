@@ -1,0 +1,27 @@
+[
+  {
+    "id": "blackcat-core.api",
+    "tags": ["core", "api"],
+    "integrations": ["blackcat-orchestrator", "blackcat-database"]
+  },
+  {
+    "id": "blackcat-auth.gateway",
+    "tags": ["auth", "security"],
+    "integrations": ["blackcat-auth", "blackcat-database"]
+  },
+  {
+    "id": "blackcat-analytics.pipeline",
+    "tags": ["observability"],
+    "integrations": ["blackcat-analytics", "blackcat-data"]
+  },
+  {
+    "id": "blackcat-frontend.catalog",
+    "tags": ["frontend", "ui"],
+    "integrations": ["blackcat-frontend", "blackcat-catalog"]
+  },
+  {
+    "id": "blackcat-install.workflow",
+    "tags": ["automation"],
+    "integrations": ["blackcat-installer", "blackcat-orchestrator"]
+  }
+]

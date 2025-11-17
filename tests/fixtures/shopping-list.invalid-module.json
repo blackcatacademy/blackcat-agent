@@ -1,0 +1,10 @@
+{
+  "modules": [
+    {"id": "unknown-module"}
+  ],
+  "integrations": ["blackcat-installer", "blackcat-database", "blackcat-auth"],
+  "controls": {
+    "encryption": "aes256",
+    "identity": "oidc"
+  }
+}

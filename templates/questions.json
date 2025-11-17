@@ -1,0 +1,23 @@
+[
+  {
+    "id": "use-case",
+    "question": "Jaký produkt chcete stavět? (např. identity portal, governance dashboard, sync služby)",
+    "type": "text"
+  },
+  {
+    "id": "security-level",
+    "question": "Jaká je požadovaná úroveň bezpečnosti (standard, high, extreme)?",
+    "type": "choice",
+    "choices": ["standard", "high", "extreme"]
+  },
+  {
+    "id": "frontend",
+    "question": "Má frontend preferovaný framework?",
+    "type": "text"
+  },
+  {
+    "id": "integrations",
+    "question": "S jakými systémy se integrujete? (CRM, ERP, IdP, databáze...)",
+    "type": "text"
+  }
+]

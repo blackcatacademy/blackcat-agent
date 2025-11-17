@@ -1,0 +1,23 @@
+{
+  "customer": {
+    "company": "",
+    "use_case": "",
+    "security_level": ""
+  },
+  "modules": [
+    {
+      "id": "blackcat-core.api",
+      "reason": "Core APIs",
+      "integrations": ["blackcat-database", "blackcat-auth", "blackcat-installer"],
+      "controls": {"encryption": "aes256", "identity": "oidc"},
+      "metadata": {"integrity": "sha256:<fingerprint>", "source": "ECOSYSTEM.md"}
+    }
+  ],
+  "instructions": [
+    "Run blackcat-installer install --modules auth,observability",
+    "npm install @blackcat/auth"
+  ],
+  "references": [
+    "docs/PLAYBOOKS.md#Secure-Sync"
+  ]
+}

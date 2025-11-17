@@ -1,0 +1,24 @@
+{
+  "customer": {
+    "company": "Acme Bank",
+    "use_case": "identity-governance",
+    "security_level": "high"
+  },
+  "modules": [
+    {"id": "blackcat-core.api"},
+    {"id": "blackcat-auth.gateway"},
+    {"id": "blackcat-install.workflow"}
+  ],
+  "integrations": [
+    "blackcat-installer",
+    "blackcat-database",
+    "blackcat-auth"
+  ],
+  "controls": {
+    "encryption": "aes256",
+    "identity": "oidc"
+  },
+  "install": {
+    "flags": ["--tenant=acme"]
+  }
+}

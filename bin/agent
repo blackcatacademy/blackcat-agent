@@ -1,0 +1,137 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../src/autoload.php';
+
+use BlackCat\Agent\Application\AgentApplication;
+use BlackCat\Agent\Catalog\ModuleCatalog;
+use BlackCat\Agent\Config\AgentConfig;
+use BlackCat\Agent\Installer\ShoppingListInstaller;
+use BlackCat\Agent\Security\ShoppingListValidator;
+use BlackCat\Agent\ShoppingList\ShoppingListLoader;
+use BlackCat\Agent\Telemetry\AgentTelemetry;
+use RuntimeException;
+use Throwable;
+
+[$options, $args] = parseArguments($_SERVER['argv'] ?? []);
+$configPath = (string) ($options['config'] ?? getenv('BLACKCAT_AGENT_CONFIG') ?? __DIR__ . '/../config/example.agent.php');
+$command = $args[0] ?? 'help';
+$commandArgs = array_slice($args, 1);
+
+try {
+    $config = AgentConfig::fromFile($configPath);
+    $telemetry = AgentTelemetry::fromConfig($config);
+    $catalog = ModuleCatalog::fromFile($config->catalogFile());
+    $loader = new ShoppingListLoader();
+    $validator = new ShoppingListValidator($catalog, $config->securityPolicy(), $loader);
+    $installer = new ShoppingListInstaller($config, $validator, $telemetry, $loader);
+    $app = new AgentApplication($config, $telemetry, $installer, $validator, $loader);
+
+    switch ($command) {
+        case 'template':
+            $type = $commandArgs[0] ?? 'shopping-list';
+            echo $app->renderTemplate($type) . PHP_EOL;
+            break;
+        case 'questions':
+            echo $app->questions() . PHP_EOL;
+            break;
+        case 'schema':
+            echo $app->renderTemplate('json') . PHP_EOL;
+            break;
+        case 'validate':
+            $file = $commandArgs[0] ?? null;
+            if (!$file) {
+                throw new RuntimeException('Usage: agent validate <shopping-list.json>');
+            }
+            $report = $app->validate($file);
+            echo json_encode($report->summary(), JSON_PRETTY_PRINT) . PHP_EOL;
+            exit($report->isSuccessful() ? 0 : 1);
+        case 'install':
+            $file = $commandArgs[0] ?? null;
+            if (!$file) {
+                throw new RuntimeException('Usage: agent install <shopping-list.json> [--dry-run]');
+            }
+            $dryRun = array_key_exists('dry-run', $options);
+            $modules = $app->install($file, $dryRun);
+            echo json_encode([
+                'modules' => $modules,
+                'dry_run' => $dryRun,
+            ], JSON_PRETTY_PRINT) . PHP_EOL;
+            break;
+        case 'config:show':
+            echo json_encode($app->configDump(), JSON_PRETTY_PRINT) . PHP_EOL;
+            break;
+        case 'telemetry:tail':
+            $limit = isset($commandArgs[0]) ? (int) $commandArgs[0] : 10;
+            echo json_encode($app->telemetryTail($limit), JSON_PRETTY_PRINT) . PHP_EOL;
+            break;
+        case 'checks:run':
+            echo json_encode($app->integrationDiagnostics(), JSON_PRETTY_PRINT) . PHP_EOL;
+            break;
+        case 'help':
+            printHelp();
+            break;
+        default:
+            throw new RuntimeException("Unknown command {$command}");
+    }
+} catch (Throwable $throwable) {
+    fwrite(STDERR, '[agent:error] ' . $throwable->getMessage() . PHP_EOL);
+    exit(1);
+}
+
+function parseArguments(array $argv): array
+{
+    array_shift($argv);
+    $options = [];
+    $args = [];
+
+    while ($argv !== []) {
+        $token = array_shift($argv);
+        if ($token === '--') {
+            $args = array_merge($args, $argv);
+            break;
+        }
+
+        if (strncmp($token, '--', 2) === 0) {
+            if (strpos($token, '=') !== false) {
+                [$name, $value] = explode('=', $token, 2);
+                $options[ltrim($name, '-')] = $value;
+                continue;
+            }
+
+            $name = ltrim($token, '-');
+            if ($argv === [] || strncmp($argv[0], '--', 2) === 0) {
+                $options[$name] = true;
+            } else {
+                $options[$name] = array_shift($argv);
+            }
+            continue;
+        }
+
+        $args[] = $token;
+    }
+
+    return [$options, $args];
+}
+
+function printHelp(): void
+{
+    echo <<<TXT
+BlackCat Agent CLI
+
+Usage:
+  agent [--config=path] template shopping-list|json
+  agent [--config=path] questions
+  agent [--config=path] schema
+  agent [--config=path] validate shopping-list.json
+  agent [--config=path] install shopping-list.json [--dry-run]
+  agent [--config=path] config:show
+  agent [--config=path] telemetry:tail [limit]
+  agent [--config=path] checks:run
+
+Options:
+  --config=path   Path to agent config file (default BLACKCAT_AGENT_CONFIG or config/example.agent.php)
+  --dry-run       Validate shopping list without invoking installer
+TXT . PHP_EOL;
+}
